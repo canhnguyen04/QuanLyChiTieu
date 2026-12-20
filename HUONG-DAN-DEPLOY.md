@@ -24,11 +24,6 @@ git remote add origin git@github.com:canhnguyen04/QuanLyChiTieu.git
 git push -u origin main
 ```
 
-Nếu báo `error: remote origin already exists`, thay vì chạy lại `git remote add`, hãy cập nhật URL remote hiện có:
-```bash
-git remote set-url origin git@github.com:canhnguyen04/QuanLyChiTieu.git
-```
-
 **Lưu ý:** Nếu chưa cài Git, tải tại: https://git-scm.com/download/win
 
 **Cách B: Upload thủ công (Dễ hơn)**

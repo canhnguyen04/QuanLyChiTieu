@@ -62,6 +62,26 @@ body {
   margin-top: 20px;
 }
 
+.auth-feedback {
+  border-radius: 6px;
+  color: #334155;
+  background: #f1f5f9;
+  font-size: 14px;
+  line-height: 1.5;
+  padding: 10px 12px;
+}
+
+.auth-feedback[data-state="error"],
+.app-status[data-state="error"] {
+  color: #991b1b;
+  background: #fef2f2;
+}
+
+button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 /* App Container */
 .app-container {
   width: 100%;
@@ -106,6 +126,16 @@ body {
   width: 350px; /* Kích thước giống màn hình điện thoại */
   max-width: 100%; /* Responsive cho màn hình nhỏ */
   padding: 0 20px;
+}
+
+.app-status {
+  background: #f1f5f9;
+  border-radius: 8px;
+  color: #334155;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0 0 18px;
+  padding: 10px 12px;
 }
 
 h1 {

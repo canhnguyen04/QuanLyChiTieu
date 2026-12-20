@@ -1,162 +1,4 @@
-// ===== FIREBASE CONFIGURATION =====
-const firebaseConfig = {
-  apiKey: "AIzaSyBHF-R8x3kbj2wWBT3c-9qcfQ9JMoQCDps",
-  authDomain: "quanlychitieu-f9b7c.firebaseapp.com",
-  databaseURL: "https://quanlychitieu-f9b7c-default-rtdb.firebaseio.com",
-  projectId: "quanlychitieu-f9b7c",
-  storageBucket: "quanlychitieu-f9b7c.firebasestorage.app",
-  messagingSenderId: "1091480797172",
-  appId: "1:1091480797172:web:a5eefff7adad101dd343a1"
-};
-
-// Khởi tạo Firebase
-let app, auth, database;
-let currentUser = null;
-
-// Kiểm tra nếu Firebase đã được load
-if (typeof firebase !== 'undefined') {
-  app = firebase.initializeApp(firebaseConfig);
-  auth = firebase.auth();
-  database = firebase.database();
-  
-  // Lắng nghe trạng thái đăng nhập
-  auth.onAuthStateChanged(user => {
-    if (user) {
-      currentUser = user;
-      showApp();
-      loadFromFirebase();
-    } else {
-      currentUser = null;
-      showAuth();
-    }
-  });
-} else {
-  console.warn('Firebase chưa được cấu hình. Vui lòng xem file HUONG-DAN-FIREBASE.md');
-  // Fallback: Dùng LocalStorage như trước
-  showApp();
-}
-
-// ===== AUTHENTICATION FUNCTIONS =====
-function showLogin() {
-  document.getElementById('login-form').style.display = 'block';
-  document.getElementById('register-form').style.display = 'none';
-  document.querySelectorAll('.auth-tab').forEach(tab => tab.classList.remove('active'));
-  document.querySelectorAll('.auth-tab')[0].classList.add('active');
-}
-
-function showRegister() {
-  document.getElementById('login-form').style.display = 'none';
-  document.getElementById('register-form').style.display = 'block';
-  document.querySelectorAll('.auth-tab').forEach(tab => tab.classList.remove('active'));
-  document.querySelectorAll('.auth-tab')[1].classList.add('active');
-}
-
-function showAuth() {
-  document.getElementById('auth-container').style.display = 'block';
-  document.getElementById('app-container').style.display = 'none';
-}
-
-function showApp() {
-  document.getElementById('auth-container').style.display = 'none';
-  document.getElementById('app-container').style.display = 'block';
-  if (currentUser) {
-    document.getElementById('user-email').textContent = currentUser.email;
-  }
-}
-
-// Đăng nhập
-document.getElementById('login-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const email = document.getElementById('login-email').value;
-  const password = document.getElementById('login-password').value;
-  
-  try {
-    await auth.signInWithEmailAndPassword(email, password);
-    alert('Đăng nhập thành công!');
-  } catch (error) {
-    alert('Lỗi: ' + error.message);
-  }
-});
-
-// Đăng ký
-document.getElementById('register-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const email = document.getElementById('register-email').value;
-  const password = document.getElementById('register-password').value;
-  const confirm = document.getElementById('register-confirm').value;
-  
-  if (password !== confirm) {
-    alert('Mật khẩu không khớp!');
-    return;
-  }
-  
-  if (password.length < 6) {
-    alert('Mật khẩu phải có ít nhất 6 ký tự!');
-    return;
-  }
-  
-  try {
-    await auth.createUserWithEmailAndPassword(email, password);
-    alert('Đăng ký thành công!');
-    showLogin();
-  } catch (error) {
-    alert('Lỗi: ' + error.message);
-  }
-});
-
-// Đăng xuất
-function logout() {
-  if (confirm('Bạn có chắc muốn đăng xuất?')) {
-    auth.signOut();
-  }
-}
-
-// ===== FIREBASE SYNC FUNCTIONS =====
-function saveToFirebase() {
-  if (currentUser && database) {
-    database.ref('users/' + currentUser.uid + '/transactions').set(transactions);
-    database.ref('users/' + currentUser.uid + '/quickNotes').set(quickNotes);
-  }
-}
-
-function loadFromFirebase() {
-  if (currentUser && database) {
-    database.ref('users/' + currentUser.uid + '/transactions').once('value', (snapshot) => {
-      const data = snapshot.val();
-      if (data) {
-        transactions = data;
-        init();
-      }
-    });
-    
-    database.ref('users/' + currentUser.uid + '/quickNotes').once('value', (snapshot) => {
-      const data = snapshot.val();
-      if (data) {
-        quickNotes = data;
-        displayQuickNotes();
-      }
-    });
-    
-    // Realtime sync
-    database.ref('users/' + currentUser.uid + '/transactions').on('value', (snapshot) => {
-      const data = snapshot.val();
-      if (data) {
-        transactions = data;
-        init();
-      }
-    });
-    
-    database.ref('users/' + currentUser.uid + '/quickNotes').on('value', (snapshot) => {
-      const data = snapshot.val();
-      if (data) {
-        quickNotes = data;
-        displayQuickNotes();
-      }
-    });
-  }
-}
-
-// ===== ORIGINAL CODE =====
+// ===== LOCAL TRANSACTION UI (account-scoped until cloud sync is enabled) =====
 const balance = document.getElementById('balance');
 const money_plus = document.getElementById('money-plus');
 const money_minus = document.getElementById('money-minus');
@@ -165,39 +7,56 @@ const form = document.getElementById('form');
 const text = document.getElementById('text');
 const amount = document.getElementById('amount');
 
-// 1. Lấy dữ liệu từ LocalStorage (nếu có)
-const localStorageTransactions = JSON.parse(
-  localStorage.getItem('transactions')
-);
+let activeUserId = null;
+let transactions = [];
+let quickNotes = [];
 
-// Nếu chưa có dữ liệu thì dùng mảng rỗng
-let transactions =
-  localStorage.getItem('transactions') !== null ? localStorageTransactions : [];
+function accountStorageKey(collection) {
+  if (!activeUserId) {
+    throw new Error('You must be signed in before saving account data.');
+  }
+  return `qlct.v1.${activeUserId}.${collection}`;
+}
 
-// Quản lý ghi chú nhanh
-const localStorageQuickNotes = JSON.parse(
-  localStorage.getItem('quickNotes')
-);
+function readAccountCollection(collection) {
+  const rawData = localStorage.getItem(accountStorageKey(collection));
+  if (rawData === null) {
+    return [];
+  }
 
-let quickNotes = 
-  localStorage.getItem('quickNotes') !== null ? localStorageQuickNotes : [];
+  const data = JSON.parse(rawData);
+  if (!Array.isArray(data)) {
+    throw new Error(`Local ${collection} data is not a valid list.`);
+  }
+  return data;
+}
+
+document.addEventListener('app:auth-state', (event) => {
+  const userId = event.detail?.userId;
+  activeUserId = typeof userId === 'string' ? userId : null;
+
+  try {
+    transactions = activeUserId ? readAccountCollection('transactions') : [];
+    quickNotes = activeUserId ? readAccountCollection('quick-notes') : [];
+    init();
+    displayQuickNotes();
+    document.dispatchEvent(new CustomEvent('app:local-state-ready'));
+  } catch (error) {
+    activeUserId = null;
+    transactions = [];
+    quickNotes = [];
+    init();
+    displayQuickNotes();
+    document.dispatchEvent(new CustomEvent('app:local-state-error', {
+      detail: {
+        message: error instanceof Error ? error.message : 'Không thể đọc dữ liệu trên thiết bị.'
+      }
+    }));
+  }
+});
 
 // Biến để lưu ID ghi chú đang chỉnh sửa
 let editingNoteId = null;
-
-// Migration: Thêm date cho giao dịch cũ không có date
-transactions = transactions.map(t => {
-  if (!t.date) {
-    // Gán date mặc định là đầu tháng hiện tại cho dữ liệu cũ
-    t.date = new Date().toISOString();
-  }
-  return t;
-});
-
-// Lưu lại sau khi migration
-if (transactions.length > 0) {
-  localStorage.setItem('transactions', JSON.stringify(transactions));
-}
 
 // Biến để lưu ID đang chỉnh sửa
 let editingId = null;
@@ -269,7 +128,6 @@ function addTransaction(e) {
     }
 
     updateLocalStorage();
-    saveToFirebase(); // Sync với Firebase
     init();
 
     // Xóa trắng ô nhập liệu sau khi thêm
@@ -283,7 +141,10 @@ function addTransaction(e) {
 
 // 3. Hàm tạo ID ngẫu nhiên
 function generateID() {
-  return Math.floor(Math.random() * 100000000);
+  if (typeof window.generateUUIDv7 !== 'function') {
+    throw new Error('UUID generator is unavailable.');
+  }
+  return window.generateUUIDv7();
 }
 
 // 4. Hàm hiển thị giao dịch lên màn hình (DOM)
@@ -310,14 +171,16 @@ function addTransactionDOM(transaction) {
 
   item.innerHTML = `
     <div class="transaction-content">
-      <div class="transaction-text">${transaction.text}</div>
+      <div class="transaction-text"></div>
       <div class="transaction-date">${dateStr} ${timeStr}</div>
     </div>
     <span class="transaction-amount">${sign}${formattedAmount} đ</span>
-    <button class="edit-btn" onclick="editTransaction(${transaction.id})">✏️</button>
-    <button class="delete-btn" onclick="removeTransaction(${transaction.id})">x</button>
+    <button type="button" class="edit-btn" data-action="edit">✏️</button>
+    <button type="button" class="delete-btn" data-action="delete">x</button>
   `;
 
+  item.dataset.transactionId = String(transaction.id);
+  item.querySelector('.transaction-text').textContent = transaction.text;
   list.appendChild(item);
 }
 
@@ -350,7 +213,6 @@ function removeTransaction(id) {
   if (confirm('Bạn có chắc muốn xóa giao dịch này?')) {
     transactions = transactions.filter(transaction => transaction.id !== id);
     updateLocalStorage();
-    saveToFirebase(); // Sync với Firebase
     init();
   }
 }
@@ -380,7 +242,7 @@ function editTransaction(id) {
 
 // 7. Hàm lưu vào LocalStorage
 function updateLocalStorage() {
-  localStorage.setItem('transactions', JSON.stringify(transactions));
+  localStorage.setItem(accountStorageKey('transactions'), JSON.stringify(transactions));
 }
 
 // 8. Hàm khởi chạy ứng dụng
@@ -522,6 +384,23 @@ document.getElementById('show-more-btn').addEventListener('click', () => {
 init();
 displayQuickNotes();
 
+list.addEventListener('click', event => {
+  if (!(event.target instanceof Element)) {
+    return;
+  }
+  const button = event.target.closest('button[data-action]');
+  const transactionId = button?.closest('li')?.dataset.transactionId;
+  if (!button || !transactionId) {
+    return;
+  }
+
+  if (button.dataset.action === 'edit') {
+    editTransaction(transactionId);
+  } else if (button.dataset.action === 'delete') {
+    removeTransaction(transactionId);
+  }
+});
+
 // Lắng nghe sự kiện bấm nút Thêm
 form.addEventListener('submit', addTransaction);
 
@@ -632,23 +511,44 @@ function displayQuickNotes() {
     
     noteEl.innerHTML = `
       <div class="quick-note-content">
-        <span class="quick-note-text">${note.text}</span>
+        <span class="quick-note-text"></span>
         <span class="quick-note-amount">${sign}${formattedAmount} đ</span>
       </div>
       <div class="quick-note-actions">
-        <button onclick="useQuickNote(${note.id})" class="btn-use" title="Sử dụng">
+        <button type="button" data-action="use" class="btn-use" title="Sử dụng">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 5l-6 6-3-3"/>
           </svg>
         </button>
-        <button onclick="editQuickNote(${note.id})" class="btn-edit" title="Sửa">✏️</button>
-        <button onclick="deleteQuickNote(${note.id})" class="btn-delete" title="Xóa">🗑️</button>
+        <button type="button" data-action="edit" class="btn-edit" title="Sửa">✏️</button>
+        <button type="button" data-action="delete" class="btn-delete" title="Xóa">🗑️</button>
       </div>
     `;
+    noteEl.dataset.noteId = String(note.id);
+    noteEl.querySelector('.quick-note-text').textContent = note.text;
     
     container.appendChild(noteEl);
   });
 }
+
+document.getElementById('quick-notes-list').addEventListener('click', event => {
+  if (!(event.target instanceof Element)) {
+    return;
+  }
+  const button = event.target.closest('button[data-action]');
+  const noteId = button?.closest('.quick-note-item')?.dataset.noteId;
+  if (!button || !noteId) {
+    return;
+  }
+
+  if (button.dataset.action === 'use') {
+    useQuickNote(noteId);
+  } else if (button.dataset.action === 'edit') {
+    editQuickNote(noteId);
+  } else if (button.dataset.action === 'delete') {
+    deleteQuickNote(noteId);
+  }
+});
 
 // Sử dụng ghi chú nhanh (thêm vào giao dịch)
 function useQuickNote(id) {
@@ -663,7 +563,6 @@ function useQuickNote(id) {
     
     transactions.push(transaction);
     updateLocalStorage();
-    saveToFirebase();
     init();
     
     // Hiển thị thông báo
@@ -682,8 +581,7 @@ function deleteQuickNote(id) {
 
 // Cập nhật localStorage cho ghi chú nhanh
 function updateQuickNotesStorage() {
-  localStorage.setItem('quickNotes', JSON.stringify(quickNotes));
-  saveToFirebase();
+  localStorage.setItem(accountStorageKey('quick-notes'), JSON.stringify(quickNotes));
 }
 
 // Hiển thị thông báo tạm thời
@@ -704,3 +602,6 @@ function showNotification(message) {
     }, 300);
   }, 2000);
 }
+
+window.showAddQuickNote = showAddQuickNote;
+window.closeQuickNoteModal = closeQuickNoteModal;

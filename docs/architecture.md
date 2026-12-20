@@ -2,7 +2,7 @@
 
 ## Trạng thái chuyển đổi
 
-Ứng dụng ban đầu là PWA JavaScript thuần, lưu local bằng LocalStorage và đồng bộ toàn bộ cây dữ liệu Firebase. Giai đoạn nền tảng thêm TypeScript, Vite, test runner và migration PostgreSQL nhưng chưa thay thế giao diện cũ. Từng feature sẽ được chuyển sang TypeScript theo lát cắt nhỏ để luôn giữ được bản chạy được.
+Ứng dụng ban đầu là PWA JavaScript thuần, dùng Firebase Auth/Realtime Database và LocalStorage. Firebase auth/sync đã được tháo khỏi giao diện; đăng nhập mới dùng Supabase Auth. Giao dịch hiện được lưu LocalStorage theo Supabase user ID và không đọc dữ liệu cũ không định danh; đồng bộ cloud và outbox vẫn là bước triển khai tiếp theo.
 
 ## Đích kiến trúc
 
