@@ -12,7 +12,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Điền `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY` trong `.env.local` bằng Project URL và publishable/anon key của Supabase. Bật Email/Password trong Supabase Authentication. File `.env.local` không được commit. Xem [hướng dẫn Supabase](./HUONG-DAN-SUPABASE.md) để cấu hình chi tiết.
+Điền `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY` trong `.env.local` bằng Project URL và publishable/anon key của Supabase. Bật Email/Password trong Supabase Authentication. File `.env.local` không được commit. Xem [hướng dẫn Supabase và GitHub Pages](./HUONG-DAN-SUPABASE.md) để cấu hình chi tiết.
 
 ## Kiểm tra
 
